@@ -3,9 +3,12 @@ import { useNavigate } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, Calendar, MapPin } from "lucide-react";
+import { Loader2, Calendar, MapPin, AlertCircle } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 
 interface Booking {
   id: string;
@@ -24,8 +27,10 @@ interface Booking {
 
 const Profile = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     checkAuth();
@@ -43,13 +48,14 @@ const Profile = () => {
   };
 
   const fetchBookings = async () => {
+    setError(null);
     try {
       const {
         data: { session },
       } = await supabase.auth.getSession();
       if (!session) return;
 
-      const { data, error } = await supabase
+      const { data, error: queryError } = await supabase
         .from("bookings")
         .select(
           `
@@ -65,10 +71,26 @@ const Profile = () => {
         .eq("guest_id", session.user.id)
         .order("created_at", { ascending: false });
 
-      if (error) throw error;
+      if (queryError) throw queryError;
       setBookings(data || []);
-    } catch (error) {
-      console.error("Error fetching bookings:", error);
+    } catch (err: any) {
+      console.error("Error fetching bookings:", err);
+      let errorMessage = "Не удалось загрузить бронирования";
+      
+      if (err?.message?.includes("fetch") || err?.message?.includes("network") || err?.code === "ECONNREFUSED") {
+        errorMessage = "Ошибка подключения. Проверьте интернет-соединение или настройки VPN.";
+      } else if (err?.message?.includes("SUPABASE_URL") || err?.message?.includes("VITE_SUPABASE")) {
+        errorMessage = "Не настроены переменные окружения. Проверьте конфигурацию приложения.";
+      } else if (err?.message) {
+        errorMessage = err.message;
+      }
+      
+      setError(errorMessage);
+      toast({
+        title: "Ошибка",
+        description: errorMessage,
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -116,7 +138,20 @@ const Profile = () => {
           </TabsList>
 
           <TabsContent value="bookings" className="space-y-4 mt-6">
-            {loading ? (
+            {error ? (
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Ошибка</AlertTitle>
+                <AlertDescription className="mt-2">
+                  {error}
+                  <div className="mt-4">
+                    <Button onClick={fetchBookings} variant="outline" size="sm">
+                      Попробовать снова
+                    </Button>
+                  </div>
+                </AlertDescription>
+              </Alert>
+            ) : loading ? (
               <div className="flex justify-center items-center py-20">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>

@@ -38,12 +38,12 @@ const Index = () => {
         );
       }
 
-      const { data, error } = await query;
+      const { data, error: queryError } = await query;
 
-      if (error) throw error;
+      if (queryError) throw queryError;
       setProperties(data || []);
-    } catch (error) {
-      console.error("Error fetching properties:", error);
+    } catch (err: any) {
+      console.error("Error fetching properties:", err);
     } finally {
       setLoading(false);
     }

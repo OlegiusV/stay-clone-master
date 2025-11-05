@@ -41,19 +41,31 @@ const PropertyDetails = () => {
 
   const fetchProperty = async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error: queryError } = await supabase
         .from("properties")
         .select("*")
         .eq("id", id)
         .single();
 
-      if (error) throw error;
+      if (queryError) throw queryError;
       setProperty(data);
-    } catch (error) {
-      console.error("Error fetching property:", error);
+    } catch (err: any) {
+      console.error("Error fetching property:", err);
+      let errorMessage = "Не удалось загрузить объект";
+      
+      if (err?.message?.includes("fetch") || err?.message?.includes("network") || err?.code === "ECONNREFUSED") {
+        errorMessage = "Ошибка подключения. Проверьте интернет-соединение или настройки VPN.";
+      } else if (err?.message?.includes("SUPABASE_URL") || err?.message?.includes("VITE_SUPABASE")) {
+        errorMessage = "Не настроены переменные окружения. Проверьте конфигурацию приложения.";
+      } else if (err?.message?.includes("Invalid API key") || err?.message?.includes("API key") || err?.code === "PGRST301") {
+        errorMessage = "Ошибка конфигурации. Проверьте настройки подключения.";
+      } else if (err?.message) {
+        errorMessage = err.message;
+      }
+      
       toast({
         title: "Ошибка",
-        description: "Не удалось загрузить объект",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

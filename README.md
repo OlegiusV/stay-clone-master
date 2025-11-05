@@ -4,6 +4,56 @@
 
 **URL**: https://lovable.dev/projects/2a1eefcb-cb0f-49c1-8969-61a8fa4f2700
 
+## 🚀 Быстрый старт
+
+### Шаг 1: Установка зависимостей
+
+```sh
+npm i
+```
+
+### Шаг 2: Настройка Supabase
+
+#### Для проектов Lovable (рекомендуется):
+
+1. Откройте проект в [Lovable](https://lovable.dev/projects/2a1eefcb-cb0f-49c1-8969-61a8fa4f2700)
+2. Перейдите в **Settings** → **Environment Variables**
+3. Скопируйте `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY`
+4. Вставьте их в локальный файл `.env`
+
+Подробнее: см. файл `LOVABLE_SETUP.md`
+
+#### Альтернативный способ (если нет доступа к Lovable Settings):
+
+1. Получите ключи из [Supabase Dashboard](https://app.supabase.com):
+   - Откройте проект с ID: `vapgtszllgtwlupvmrjj`
+   - Перейдите в **Settings** → **API**
+   - Скопируйте **Project URL** и **anon/public key**
+
+2. Добавьте в файл `.env`:
+```env
+VITE_SUPABASE_URL=https://vapgtszllgtwlupvmrjj.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=ваш_anon_ключ_здесь
+```
+
+**Важно**: Файл `.env` уже создан с шаблоном. Замените значения на реальные ключи!
+
+### Шаг 3: Запуск проекта
+
+```sh
+npm run dev
+```
+
+## ⚠️ Решение проблем
+
+Если вы видите ошибку "Connection Error":
+1. Проверьте, что файл `.env` существует и содержит правильные значения
+2. Убедитесь, что переменные начинаются с `VITE_`
+3. Перезапустите dev-сервер после изменения `.env`
+4. Проверьте интернет-соединение и настройки VPN
+
+Подробные инструкции см. в файле `SUPABASE_SETUP.md`
+
 ## How can I edit this code?
 
 There are several ways of editing your application.
@@ -32,7 +82,9 @@ cd <YOUR_PROJECT_NAME>
 # Step 3: Install the necessary dependencies.
 npm i
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Step 4: Настройте переменные окружения (см. выше)
+
+# Step 5: Start the development server with auto-reloading and an instant preview.
 npm run dev
 ```
 
@@ -59,6 +111,7 @@ This project is built with:
 - React
 - shadcn-ui
 - Tailwind CSS
+- Supabase (Backend as a Service)
 
 ## How can I deploy this project?
 

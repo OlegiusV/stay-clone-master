@@ -3,7 +3,10 @@ import { useNavigate } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import PropertyCard from "@/components/PropertyCard";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2 } from "lucide-react";
+import { Loader2, AlertCircle } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 
 interface Property {
   id: string;
@@ -16,8 +19,10 @@ interface Property {
 
 const Favorites = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     checkAuth();
@@ -35,13 +40,14 @@ const Favorites = () => {
   };
 
   const fetchFavorites = async () => {
+    setError(null);
     try {
       const {
         data: { session },
       } = await supabase.auth.getSession();
       if (!session) return;
 
-      const { data, error } = await supabase
+      const { data, error: queryError } = await supabase
         .from("favorites")
         .select(
           `
@@ -58,12 +64,28 @@ const Favorites = () => {
         )
         .eq("user_id", session.user.id);
 
-      if (error) throw error;
+      if (queryError) throw queryError;
       setProperties(
         data?.map((item: any) => item.properties).filter(Boolean) || []
       );
-    } catch (error) {
-      console.error("Error fetching favorites:", error);
+    } catch (err: any) {
+      console.error("Error fetching favorites:", err);
+      let errorMessage = "Не удалось загрузить избранное";
+      
+      if (err?.message?.includes("fetch") || err?.message?.includes("network") || err?.code === "ECONNREFUSED") {
+        errorMessage = "Ошибка подключения. Проверьте интернет-соединение или настройки VPN.";
+      } else if (err?.message?.includes("SUPABASE_URL") || err?.message?.includes("VITE_SUPABASE")) {
+        errorMessage = "Не настроены переменные окружения. Проверьте конфигурацию приложения.";
+      } else if (err?.message) {
+        errorMessage = err.message;
+      }
+      
+      setError(errorMessage);
+      toast({
+        title: "Ошибка",
+        description: errorMessage,
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -75,7 +97,22 @@ const Favorites = () => {
       <div className="container mx-auto px-4 py-8">
         <h1 className="text-3xl font-bold mb-8">Избранное</h1>
 
-        {loading ? (
+        {error ? (
+          <div className="max-w-2xl mx-auto">
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Ошибка</AlertTitle>
+              <AlertDescription className="mt-2">
+                {error}
+                <div className="mt-4">
+                  <Button onClick={fetchFavorites} variant="outline" size="sm">
+                    Попробовать снова
+                  </Button>
+                </div>
+              </AlertDescription>
+            </Alert>
+          </div>
+        ) : loading ? (
           <div className="flex justify-center items-center py-20">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
